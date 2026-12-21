@@ -1,0 +1,7 @@
+<resources>
+    <color name="bg_black">#0B0B0D</color>
+    <color name="card_glass">#1A1A1E</color>
+    <color name="accent_red">#E53935</color>
+    <color name="text_white">#FFFFFF</color>
+    <color name="text_gray">#A0A0A8</color>
+</resources>
