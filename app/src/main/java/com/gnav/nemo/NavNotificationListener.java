@@ -1,23 +1,30 @@
 package com.gnav.nemo;
 
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.content.ContextCompat;
-
 public class NavNotificationListener extends NotificationListenerService {
 
-    private static final String GOOGLE_MAPS_PKG = "com.google.android.apps.maps";
-    private String lastContent = "";
+    private String lastSignature = "";
+
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        NavPrefs.setListenerBound(this, true);
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        super.onListenerDisconnected();
+        NavPrefs.setListenerBound(this, false);
+    }
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        if (sbn == null || !GOOGLE_MAPS_PKG.equals(sbn.getPackageName())) {
+        if (sbn == null || !NavPrefs.GOOGLE_MAPS_PKG.equals(sbn.getPackageName())) {
             return;
         }
 
@@ -26,48 +33,66 @@ public class NavNotificationListener extends NotificationListenerService {
             return;
         }
 
+        if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) {
+            return;
+        }
+
         Bundle extras = notification.extras;
-        CharSequence titleSeq = extras.getCharSequence(Notification.EXTRA_TITLE);
-        CharSequence textSeq = extras.getCharSequence(Notification.EXTRA_TEXT);
-        CharSequence subTextSeq = extras.getCharSequence(Notification.EXTRA_SUB_TEXT);
+        String title = getCharSeq(extras, Notification.EXTRA_TITLE);
+        String text = getCharSeq(extras, Notification.EXTRA_TEXT);
+        String bigText = getCharSeq(extras, Notification.EXTRA_BIG_TEXT);
+        String subText = getCharSeq(extras, Notification.EXTRA_SUB_TEXT);
 
-        String title = titleSeq != null ? titleSeq.toString().trim() : "";
-        String text = textSeq != null ? textSeq.toString().trim() : "";
-        String subText = subTextSeq != null ? subTextSeq.toString().trim() : "";
+        String body = !TextUtils.isEmpty(bigText) ? bigText : text;
+        if (TextUtils.isEmpty(body)) {
+            CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            if (lines != null && lines.length > 0 && lines[0] != null) {
+                body = lines[0].toString().trim();
+            }
+        }
+        if (!TextUtils.isEmpty(subText) && !body.contains(subText)) {
+            body = TextUtils.isEmpty(body) ? subText : (body + " (" + subText + ")");
+        }
 
-        if (TextUtils.isEmpty(title) && TextUtils.isEmpty(text)) {
+        if (TextUtils.isEmpty(title) && TextUtils.isEmpty(body)) {
             return;
         }
 
-        String combined = title + "|" + text;
-        if (combined.equals(lastContent)) {
+        String signature = title + "|" + body;
+        if (signature.equals(lastSignature)) {
             return;
         }
-        lastContent = combined;
 
-        String displayTitle = !TextUtils.isEmpty(title) ? title : "Navigasi";
-        String displayBody = text;
-        if (!TextUtils.isEmpty(subText)) {
-            displayBody = displayBody + " (" + subText + ")";
+        String dirTag = NavNotifier.detectDirectionTag(title, body);
+        long now = System.currentTimeMillis();
+        long cooldownMs = NavPrefs.getCooldownSeconds(this) * 1000L;
+        long elapsed = now - NavPrefs.getLastSentMs(this);
+        boolean directionChanged = !TextUtils.isEmpty(dirTag) && !dirTag.equals(NavPrefs.getLastSentDir(this));
+
+        if (!directionChanged && elapsed < cooldownMs) {
+            return;
         }
 
-        forwardToBand(displayTitle, displayBody);
+        lastSignature = signature;
+
+        boolean compact = NavPrefs.isCompactFormat(this);
+        String displayTitle = NavNotifier.formatTitle(title, body, compact);
+
+        boolean posted = NavNotifier.postAlert(this, displayTitle, body);
+        if (posted) {
+            NavPrefs.markSent(this, dirTag);
+            NavPrefs.recordEvent(this, displayTitle, "Diteruskan dari Google Maps: " + body);
+        } else {
+            String reason = NavNotifier.getBlockReason(this);
+            if (TextUtils.isEmpty(reason)) {
+                reason = "Gagal meneruskan notifikasi.";
+            }
+            NavPrefs.recordEvent(this, "Terblokir: " + displayTitle, reason);
+        }
     }
 
-    private void forwardToBand(String title, String body) {
-        MainActivity.ensureNotificationChannel(this);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, MainActivity.CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_nav)
-                .setColor(ContextCompat.getColor(this, R.color.accent_red))
-                .setContentTitle(title)
-                .setContentText(body)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
-                .setAutoCancel(true);
-
-        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (manager != null) {
-            manager.notify(8801, builder.build());
-        }
+    private String getCharSeq(Bundle extras, String key) {
+        CharSequence seq = extras.getCharSequence(key);
+        return seq != null ? seq.toString().trim() : "";
     }
 }

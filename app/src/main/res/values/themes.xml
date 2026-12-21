@@ -1,8 +1,9 @@
 <resources>
     <style name="Theme.8Gnav" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent_red</item>
-        <item name="colorPrimaryVariant">#B71C1C</item>
+        <item name="colorPrimaryVariant">@color/accent_red_dark</item>
         <item name="colorOnPrimary">@color/text_white</item>
+        <item name="colorSecondary">@color/accent_red</item>
         <item name="android:statusBarColor">@color/bg_black</item>
         <item name="android:navigationBarColor">@color/bg_black</item>
         <item name="android:windowBackground">@color/bg_black</item>
