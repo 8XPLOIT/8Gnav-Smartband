@@ -8,6 +8,7 @@ import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 public class NavNotificationListener extends NotificationListenerService {
 
@@ -54,8 +55,10 @@ public class NavNotificationListener extends NotificationListenerService {
     }
 
     private void forwardToBand(String title, String body) {
+        MainActivity.ensureNotificationChannel(this);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, MainActivity.CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_nav)
+                .setColor(ContextCompat.getColor(this, R.color.accent_red))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

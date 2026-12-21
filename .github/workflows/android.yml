@@ -3,13 +3,6 @@ name: Build 8Gnav APK
 on:
   push:
     branches: [ "main", "master" ]
-    paths:
-      - "app/**"
-      - "build.gradle"
-      - "settings.gradle"
-      - "gradle.properties"
-      - "gradle/**"
-      - ".github/workflows/android.yml"
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -37,13 +30,21 @@ jobs:
         with:
           gradle-version: "8.2"
 
+      - name: Verify project structure
+        run: |
+          test -f settings.gradle
+          test -f build.gradle
+          test -f app/build.gradle
+          test -f app/src/main/AndroidManifest.xml
+          ls -la app/src/main/res/mipmap-xxxhdpi
+
       - name: Build Debug APK
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew :app:assembleDebug --stacktrace
           else
-            gradle assembleDebug --stacktrace
+            gradle :app:assembleDebug --stacktrace
           fi
 
       - name: Upload 8Gnav APK

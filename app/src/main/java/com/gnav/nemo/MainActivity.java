@@ -34,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
         MaterialButton btnEnableAccess = findViewById(R.id.btnEnableAccess);
         MaterialButton btnTestNav = findViewById(R.id.btnTestNav);
 
-        createNotificationChannel();
+        ensureNotificationChannel(this);
         requestNotificationPermissionIfNeeded();
 
         btnEnableAccess.setOnClickListener(v -> {
@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void createNotificationChannel() {
+    public static void ensureNotificationChannel(android.content.Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
                     NotificationManager.IMPORTANCE_HIGH
             );
             channel.setDescription("Meneruskan petunjuk arah Google Maps ke Xiaomi Smart Band 9 Pro");
-            NotificationManager manager = getSystemService(NotificationManager.class);
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (manager != null) {
                 manager.createNotificationChannel(channel);
             }
@@ -99,8 +99,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendBandNotification(String title, String text) {
+        ensureNotificationChannel(this);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_nav)
+                .setColor(ContextCompat.getColor(this, R.color.accent_red))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
