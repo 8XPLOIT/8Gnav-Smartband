@@ -1,0 +1,25 @@
+# Signing keys and secrets
+*.jks
+*.p12
+*.pem
+*.keystore
+local.properties
+
+# Android / Gradle build outputs
+android-bridge/.gradle/
+android-bridge/build/
+android-bridge/app/build/
+android-bridge/app/libs/*.jar
+android-bridge/app/libs/*.aar
+
+# Watch app outputs
+watch-app/node_modules/
+watch-app/build/
+watch-app/dist/
+*.rpk
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

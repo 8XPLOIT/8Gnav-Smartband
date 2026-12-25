@@ -1,0 +1,83 @@
+name: Verify Watch App
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "watch-app/**"
+      - "scripts/**"
+      - ".github/workflows/verify-watch-app.yml"
+  pull_request:
+    paths:
+      - "watch-app/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate manifest, package match, and assets
+        run: python3 scripts/check-package-match.py
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Vela parser unit tests
+        run: node --test watch-app/tests/navParser.test.mjs
+
+      - name: Package watch app source bundle
+        shell: bash
+        run: |
+          zip -r watch-app-source.zip watch-app -x "watch-app/node_modules/*" "watch-app/sign/*.pem"
+
+      - name: Upload watch source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-app-source
+          path: watch-app-source.zip
+
+  build-rpk:
+    needs: verify
+    if: ${{ vars.VELA_BUILD_CMD != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Write signing certificates from secrets
+        shell: bash
+        env:
+          VELA_CERT_PEM: ${{ secrets.VELA_CERT_PEM }}
+          VELA_PRIVATE_PEM: ${{ secrets.VELA_PRIVATE_PEM }}
+        run: |
+          mkdir -p watch-app/sign
+          if [[ -z "$VELA_CERT_PEM" || -z "$VELA_PRIVATE_PEM" ]]; then
+            echo "ERROR: VELA_CERT_PEM and VELA_PRIVATE_PEM secrets are required when VELA_BUILD_CMD is set."
+            exit 1
+          fi
+          printf '%s\n' "$VELA_CERT_PEM" > watch-app/sign/certificate.pem
+          printf '%s\n' "$VELA_PRIVATE_PEM" > watch-app/sign/private.pem
+
+      - name: Execute configured Vela build command
+        working-directory: watch-app
+        env:
+          VELA_BUILD_CMD: ${{ vars.VELA_BUILD_CMD }}
+        run: bash -lc "$VELA_BUILD_CMD"
+
+      - name: Upload built RPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Band9ProNav-watch-rpk
+          path: watch-app/**/*.rpk
+          if-no-files-found: error

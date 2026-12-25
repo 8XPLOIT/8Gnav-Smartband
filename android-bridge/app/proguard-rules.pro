@@ -1,0 +1,2 @@
+-keep class com.xiaomi.xms.wearable.** { *; }
+-keep class id.bandnav.pro.NavPayload { *; }

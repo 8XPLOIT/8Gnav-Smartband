@@ -1,0 +1,9 @@
+{
+  "name": "band9pro-nav-watch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Xiaomi Vela JS Quick App navigation HUD for Xiaomi Smart Band 9 Pro (336x480)",
+  "scripts": {
+    "test": "node --test tests/navParser.test.mjs"
+  }
+}
