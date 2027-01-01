@@ -11,7 +11,13 @@ jobs:
         with: { node-version: '20' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Ambil sumber miband-pro
+        run: |
+          git clone https://github.com/dediw081-svg/miband-pro src
+          git -C src checkout 6daac9f0bac79b200513c14213f96f918568ec81
+          cp -r patch9pro.py kunci src/
       - name: Sesuaikan ke 9 Pro dan siapkan kunci
+        working-directory: src
         run: |
           python3 patch9pro.py
           mkdir -p watchapp/sign/release signing
@@ -20,13 +26,15 @@ jobs:
           openssl pkcs12 -export -inkey kunci/private.pem -in kunci/certificate.pem -name bandnav -passout pass:bandnav123 -out signing/release.p12
           printf 'storeFile=signing/release.p12\nstorePassword=bandnav123\nkeyAlias=bandnav\nkeyPassword=bandnav123\n' > signing/keystore.properties
       - name: Build aplikasi jam
+        working-directory: src
         run: |
           cd watchapp && npm install && npm run release
           cp dist/*.rpk ../app/src/main/assets/MiBandPro-watch.rpk
       - run: gradle assembleRelease --no-daemon
+        working-directory: src
       - uses: actions/upload-artifact@v4
         with:
           name: BandNav-9Pro
           path: |
-            app/build/outputs/apk/release/app-release.apk
-            app/src/main/assets/MiBandPro-watch.rpk
+            src/app/build/outputs/apk/release/app-release.apk
+            src/app/src/main/assets/MiBandPro-watch.rpk
