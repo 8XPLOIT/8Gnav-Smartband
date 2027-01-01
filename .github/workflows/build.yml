@@ -6,11 +6,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.7" }
-      - run: gradle assembleDebug
+        with: { gradle-version: '8.7' }
+      - name: Sesuaikan ke 9 Pro dan siapkan kunci
+        run: |
+          python3 patch9pro.py
+          mkdir -p watchapp/sign/release signing
+          cp kunci/*.pem watchapp/sign/
+          cp kunci/*.pem watchapp/sign/release/
+          openssl pkcs12 -export -inkey kunci/private.pem -in kunci/certificate.pem -name bandnav -passout pass:bandnav123 -out signing/release.p12
+          printf 'storeFile=signing/release.p12\nstorePassword=bandnav123\nkeyAlias=bandnav\nkeyPassword=bandnav123\n' > signing/keystore.properties
+      - name: Build aplikasi jam
+        run: |
+          cd watchapp && npm install && npm run release
+          cp dist/*.rpk ../app/src/main/assets/MiBandPro-watch.rpk
+      - run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: BandNav-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: BandNav-9Pro
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/src/main/assets/MiBandPro-watch.rpk
